@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BonkYank – Love it or Bonk it!</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────── -->
+<header>
+  <span style="font-size:2rem">💘</span>
+  <h1>BonkYank</h1>
+  <span class="tagline">Upload &bull; Love it ❤️ or Bonk it 🔨 &bull; Track the drama</span>
+</header>
+
+<!-- ── Fixed upload tab (visible after image loaded) ────────────── -->
+<div id="upload-tab" class="side-tab hidden" title="Change Photo / Upload Hammer">
+  <span class="tab-icon">📸</span>
+  <span class="tab-label">Change<br>Photo</span>
+</div>
+
+<!-- ── Fixed analytics tab (always visible) ─────────────────────── -->
+<div id="analytics-tab" class="side-tab" title="Analytics">
+  <span class="tab-icon">📊</span>
+  <span class="tab-label">Analy<br>tics</span>
+</div>
+
+<!-- ── Shared drawer overlay ────────────────────────────────────── -->
+<div id="drawer-overlay" class="hidden"></div>
+
+<!-- ── Analytics drawer ─────────────────────────────────────────── -->
+<aside id="analytics-drawer">
+  <div class="drawer-header-row">
+    <nav class="breadcrumb">
+      <span class="crumb-item">BonkYank</span>
+      <span class="crumb-sep">›</span>
+      <span class="crumb-item crumb-active">Analytics</span>
+    </nav>
+    <button id="close-analytics" aria-label="Close">✕</button>
+  </div>
+
+  <div class="analytics-block">
+    <h4 class="analytics-title">⏱ This Session</h4>
+    <div class="stat-row">
+      <span class="stat-label">❤️ Love hits</span>
+      <span class="stat-value love-val" id="stat-love">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🔨 Bonk hits</span>
+      <span class="stat-value hammer-val" id="stat-bonk">0</span>
+    </div>
+  </div>
+
+  <div class="analytics-block">
+    <h4 class="analytics-title">🗄 All-Time (Database)</h4>
+    <div class="stat-row">
+      <span class="stat-label">❤️ Total love</span>
+      <span class="stat-value love-val" id="db-love">–</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🔨 Total bonks</span>
+      <span class="stat-value hammer-val" id="db-bonk">–</span>
+    </div>
+  </div>
+
+  <div class="analytics-block">
+    <h4 class="analytics-title">📈 7-Day Trends</h4>
+    <canvas id="trend-canvas" height="200"></canvas>
+  </div>
+
+  <div class="analytics-block">
+    <h4 class="analytics-title">🕐 Recent Events</h4>
+    <div id="event-log"></div>
+  </div>
+</aside>
+
+<!-- ── Sliding drawer ───────────────────────────────────────────── -->
+<aside id="upload-drawer">
+  <button id="close-drawer" aria-label="Close">✕</button>
+
+  <h3 class="drawer-title">📸 Change Photo</h3>
+  <div id="drawer-drop-zone" class="drop-zone">
+    <span class="upload-icon">📸</span>
+    <p><strong>Click</strong> or drag &amp; drop a new photo</p>
+    <p style="font-size:.78rem;margin-top:6px;opacity:.6">PNG · JPG · GIF · WEBP</p>
+  </div>
+  <input type="file" id="drawer-file-input" accept="image/*" />
+
+  <div class="drawer-divider"></div>
+
+  <h3 class="drawer-title">🔨 Custom Hammer</h3>
+  <p class="drawer-hint">Upload your own hilariously huge cartoon hammer!</p>
+  <div id="hammer-drop-zone" class="drop-zone hammer-zone">
+    <span class="upload-icon" id="hammer-zone-icon">🔨</span>
+    <p id="hammer-zone-label">Click to upload a hammer image</p>
+  </div>
+  <input type="file" id="hammer-file-input" accept="image/*" />
+  <div id="hammer-img-preview" class="hidden">
+    <img id="hammer-preview-img" src="" alt="custom hammer" />
+    <p>Custom hammer active! 🎉</p>
+  </div>
+</aside>
+
+<!-- ── Main grid ────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Initial upload (full-width, shown before game starts) -->
+  <section id="upload-section" class="card" style="grid-column:1/-1">
+    <h2>Upload a Picture to Love or Bonk!</h2>
+    <div id="init-drop-zone" class="drop-zone large-drop">
+      <span class="upload-icon">📸</span>
+      <p><strong>Click</strong> to browse or <strong>drag &amp; drop</strong> your photo here</p>
+      <p style="margin-top:8px;font-size:.8rem;opacity:.65">PNG · JPG · GIF · WEBP – max 16 MB</p>
+    </div>
+    <input type="file" id="init-file-input" accept="image/*" />
+  </section>
+
+  <!-- Game section (hidden until image loaded) -->
+  <section id="game-section" class="hidden">
+
+    <!-- Left column: arena + controls -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="padding:16px">
+        <h2>The Arena</h2>
+
+        <!-- Image + canvas overlay -->
+        <div id="arena-wrap">
+          <img id="target-img" src="" alt="target" />
+          <canvas id="brush-canvas"></canvas>
+        </div>
+
+        <!-- Mode badge -->
+        <div style="text-align:center;margin-top:10px">
+          <span id="mode-badge" class="idle">Select a mode below</span>
+        </div>
+
+        <!-- Action buttons -->
+        <div id="actions">
+          <button id="btn-love"   class="btn btn-love">  ❤️ Love it</button>
+          <button id="btn-hammer" class="btn btn-hammer">🔨 Bonk it</button>
+          <button id="btn-clear"  class="btn btn-util">  🧹 Clear marks</button>
+        </div>
+
+        <p style="text-align:center;color:#a0a0c0;font-size:.82rem;margin-top:12px">
+          Pick a mode, then <strong>click anywhere</strong> on the photo to express yourself.
+        </p>
+      </div>
+    </div><!-- /arena column -->
+
+  </section><!-- /game-section -->
+
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
